@@ -6,6 +6,7 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -112,6 +113,10 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: 'Submitted Orders',
+    noSubmittedOrders: 'No restock orders submitted yet.',
+    leadTime: 'Lead Time',
+    leadTimeDays: '{days} days',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -188,6 +193,35 @@ export default {
     }
   },
 
+
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Recommended restock for items below their reorder point, within your budget',
+    budget: 'Budget',
+    budgetHint: 'Up to {max} refills every line below its reorder point to twice that point',
+    recommended: 'Recommended Restock',
+    noneFit: 'Nothing fits this budget. Raise the budget to see recommendations.',
+    noneNeeded: 'Nothing to restock: every line is above its reorder point or already on order.',
+    totalCost: 'Order Total',
+    remaining: 'Remaining Budget',
+    lines: 'Lines',
+    placeOrder: 'Place Order',
+    placing: 'Placing order...',
+    placed: 'Order {number} submitted. Expected delivery {date}.',
+    placeFailed: 'Order failed: {message}',
+    partial: 'partial',
+    table: {
+      item: 'Item',
+      warehouse: 'Warehouse',
+      onHand: 'On Hand',
+      reorderPoint: 'Reorder Point',
+      quantity: 'Order Qty',
+      unitCost: 'Unit Cost',
+      lineCost: 'Line Cost',
+      trend: 'Demand Trend'
+    }
+  },
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -204,6 +238,7 @@ export default {
     shipped: 'Shipped',
     processing: 'Processing',
     backordered: 'Backordered',
+    submitted: 'Submitted',
     inStock: 'In Stock',
     lowStock: 'Low Stock',
     adequate: 'Adequate'
