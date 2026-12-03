@@ -8,6 +8,7 @@ export default {
     demandForecast: '需要予測',
     restocking: '在庫補充',
     reports: 'レポート',
+    backlog: 'バックログ',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -194,6 +195,31 @@ export default {
     }
   },
 
+
+  // バックログ
+  backlog: {
+    title: 'バックログ管理',
+    description: '在庫不足を追跡して解消します',
+    highPriority: '優先度 高',
+    mediumPriority: '優先度 中',
+    lowPriority: '優先度 低',
+    totalItems: 'バックログ総数',
+    items: 'バックログ項目',
+    empty: 'バックログはありません。すべての注文に対応できます。',
+    loadFailed: 'バックログの読み込みに失敗しました',
+    unitsShort: '{count} 個不足',
+    days: '{count}日',
+    table: {
+      orderId: '注文ID',
+      sku: 'SKU',
+      itemName: '品目名',
+      quantityNeeded: '必要数',
+      quantityAvailable: '在庫数',
+      shortage: '不足',
+      daysDelayed: '遅延日数',
+      priority: '優先度'
+    }
+  },
 
   // レポート
   reports: {

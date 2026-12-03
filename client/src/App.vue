@@ -16,6 +16,9 @@
           <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
             {{ t('nav.orders') }}
           </router-link>
+          <router-link to="/backlog" :class="{ active: $route.path === '/backlog' }">
+            {{ t('nav.backlog') }}
+          </router-link>
           <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
             {{ t('nav.finance') }}
           </router-link>
@@ -239,7 +242,8 @@ body {
 }
 
 .nav-tabs a {
-  padding: 0.625rem 1.25rem;
+  /* 9 tabs since Backlog and Restocking were added: narrower padding keeps the header on one line at ~1300px */
+  padding: 0.625rem 0.875rem;
   color: #64748b;
   text-decoration: none;
   font-weight: 500;
