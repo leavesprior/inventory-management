@@ -32,7 +32,9 @@
                 <td>{{ money(q.total_revenue) }}</td>
                 <td>{{ money(q.avg_order_value) }}</td>
                 <td>
-                  <span :class="['badge', fulfillmentClass(q.fulfillment_rate)]">{{ q.fulfillment_rate }}%</span>
+                  <!-- null when the Order Status filter is set: the rate would only echo the filter. -->
+                  <span v-if="q.fulfillment_rate === null" class="muted">{{ t('reports.notApplicable') }}</span>
+                  <span v-else :class="['badge', fulfillmentClass(q.fulfillment_rate)]">{{ q.fulfillment_rate }}%</span>
                 </td>
               </tr>
             </tbody>
@@ -136,7 +138,10 @@ export default {
     const quarterlyData = ref([])
     const monthlyData = ref([])
 
+    // Filters can change faster than responses return; only the latest request may update the page.
+    let requestSeq = 0
     const loadData = async () => {
+      const seq = ++requestSeq
       try {
         loading.value = true
         error.value = null
@@ -145,13 +150,15 @@ export default {
           api.getQuarterlyReports(filters),
           api.getMonthlyTrends(filters)
         ])
+        if (seq !== requestSeq) return
         quarterlyData.value = quarterly
         monthlyData.value = monthly
       } catch (err) {
+        if (seq !== requestSeq) return
         error.value = t('common.error') + ': ' + err.message
         console.error('Failed to load reports:', err)
       } finally {
-        loading.value = false
+        if (seq === requestSeq) loading.value = false
       }
     }
 
@@ -387,5 +394,8 @@ export default {
   padding: 1rem;
   border-radius: 8px;
   margin: 1rem 0;
+}
+.muted {
+  color: #94a3b8;
 }
 </style>

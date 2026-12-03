@@ -31,7 +31,12 @@
         <div class="card-header">
           <h3 class="card-title">{{ t('backlog.items') }}</h3>
         </div>
-        <div v-if="backlogItems.length === 0" class="backlog-empty">
+        <!-- Backlog items carry no warehouse or category, so a filter can hide every row; say so
+             instead of claiming there is no backlog. -->
+        <div v-if="backlogItems.length === 0 && allBacklogItems.length > 0" class="backlog-empty filtered">
+          <p>{{ t('backlog.noneMatchFilters') }}</p>
+        </div>
+        <div v-else-if="backlogItems.length === 0" class="backlog-empty">
           <p>{{ t('backlog.empty') }}</p>
         </div>
         <div v-else class="table-container">
@@ -140,6 +145,7 @@ export default {
       translateProductName,
       loading,
       error,
+      allBacklogItems,
       backlogItems,
       countByPriority
     }
@@ -157,6 +163,10 @@ export default {
   font-size: 1.125rem;
   color: #10b981;
   font-weight: 600;
+}
+
+.backlog-empty.filtered p {
+  color: #64748b;
 }
 
 .delay-critical {

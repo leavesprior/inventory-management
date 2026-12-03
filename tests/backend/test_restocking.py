@@ -187,4 +187,32 @@ class TestRestockHardening:
         with ThreadPoolExecutor(8) as pool:
             codes = list(pool.map(lambda _: client.post("/api/restocking/orders", json={"budget": 1e6, "items": [line]}).status_code, range(8)))
         ids = [o["id"] for o in client.get("/api/restocking/orders").json()]
-        assert codes.count(201) == len(ids) and len(ids) == len(set(ids))
+        # All 8 must succeed (1 unit each, well under the cap), or the uniqueness check is vacuous.
+        assert codes == [201] * 8 and len(ids) == 8 and len(set(ids)) == 8
+
+    def test_concurrent_full_refills_cannot_overorder(self, client, monkeypatch):
+        # Force both requests to read the remaining quantity before either places its order.
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        barrier = threading.Barrier(2, timeout=0.5)
+        real = main._on_order_quantities
+        def slow_on_order():
+            result = real()
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                pass  # with the lock fixed, the second request cannot get here until the first is done
+            return result
+        monkeypatch.setattr(main, "_on_order_quantities", slow_on_order)
+        c = self._candidate()
+        full = 2 * c["reorder_point"] - c["quantity_on_hand"]
+        body = {"budget": 1e8, "items": [{"sku": c["sku"], "warehouse": c["warehouse"], "quantity": full}]}
+        with ThreadPoolExecutor(2) as pool:
+            codes = sorted(pool.map(lambda _: client.post("/api/restocking/orders", json=body).status_code, range(2)))
+        assert codes == [201, 400]
+
+    def test_recommendations_honor_warehouse_filter(self, client):
+        everything = client.get("/api/restocking/recommendations", params={"budget": 1e6}).json()["items"]
+        tokyo = client.get("/api/restocking/recommendations", params={"budget": 1e6, "warehouse": "Tokyo"}).json()["items"]
+        assert tokyo and len(tokyo) < len(everything)
+        assert {i["warehouse"] for i in tokyo} == {"Tokyo"}

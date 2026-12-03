@@ -207,6 +207,7 @@ export default {
     items: 'Backlog Items',
     empty: 'No backlog items - all orders can be fulfilled.',
     loadFailed: 'Failed to load backlog',
+    noneMatchFilters: 'No backlog items match these filters. Backlog items are matched to warehouse and category through inventory, and some backlog SKUs are not in inventory.',
     unitsShort: '{count} units short',
     days: '{count} days',
     table: {
@@ -252,6 +253,7 @@ export default {
 
   // Restocking
   restocking: {
+    loadFailed: 'Failed to load recommendations: {message}',
     title: 'Restocking',
     description: 'Recommended restock for items below their reorder point, within your budget',
     budget: 'Budget',

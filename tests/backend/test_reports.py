@@ -69,3 +69,18 @@ class TestReportsFilters:
             {"order_date": "2025-11-05", "total_value": 20, "status": "Shipped"},
         ])
         assert [q["quarter"] for q in client.get("/api/reports/quarterly").json()] == ["Q4-2025", "Q1-2026"]
+
+    def test_monthly_trends_fill_calendar_gaps(self, client):
+        # Actuators has no May 2025 orders; May must appear as a zero row so June compares with May.
+        months = client.get("/api/reports/monthly-trends", params={"category": "Actuators"}).json()
+        keys = [m["month"] for m in months]
+        assert "2025-05" in keys
+        may = months[keys.index("2025-05")]
+        assert may["order_count"] == 0 and may["revenue"] == 0
+        assert keys == sorted(keys) and len(keys) == len(set(keys))
+
+    def test_fulfillment_not_reported_under_status_filter(self, client):
+        shipped = client.get("/api/reports/quarterly", params={"status": "Shipped"}).json()
+        assert shipped and all(q["fulfillment_rate"] is None for q in shipped)
+        unfiltered = client.get("/api/reports/quarterly").json()
+        assert all(isinstance(q["fulfillment_rate"], float) for q in unfiltered)

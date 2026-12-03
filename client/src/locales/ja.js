@@ -207,6 +207,7 @@ export default {
     items: 'バックログ項目',
     empty: 'バックログはありません。すべての注文に対応できます。',
     loadFailed: 'バックログの読み込みに失敗しました',
+    noneMatchFilters: 'このフィルターに一致するバックログはありません。バックログは在庫を通じて倉庫・カテゴリに照合されますが、在庫にないSKUもあります。',
     unitsShort: '{count} 個不足',
     days: '{count}日',
     table: {
@@ -252,6 +253,7 @@ export default {
 
   // 補充
   restocking: {
+    loadFailed: '推奨の読み込みに失敗しました: {message}',
     title: '在庫補充',
     description: '発注点を下回る品目の補充を予算内で提案します',
     budget: '予算',

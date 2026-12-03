@@ -65,7 +65,7 @@
                 <td class="col-date">{{ formatDate(order.created_date) }}</td>
                 <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
                 <td class="col-status">{{ t('orders.leadTimeDays', { days: order.lead_time_days }) }}</td>
-                <td class="col-value"><strong>{{ formatCurrencyWithDecimals(order.total_cost, currentCurrency) }}</strong></td>
+                <td class="col-value"><strong>{{ formatCurrencyWithDecimals(order.total_cost, currentCurrency, 2) }}</strong></td>
               </tr>
             </tbody>
           </table>

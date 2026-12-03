@@ -114,8 +114,9 @@ export const api = {
     return response.data
   },
 
-  async getRestockRecommendations(budget) {
-    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations`, { params: { budget } })
+  async getRestockRecommendations(budget, filters = {}) {
+    const query = filterParams({ warehouse: filters.warehouse, category: filters.category })
+    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations?${query}`, { params: { budget } })
     return response.data
   },
 

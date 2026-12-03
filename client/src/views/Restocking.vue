@@ -47,7 +47,7 @@
           <h3 class="card-title">{{ t('restocking.recommended') }}</h3>
           <button
             class="place-order"
-            :disabled="!recommendation.items.length || placing || refreshing"
+            :disabled="!recommendation.items.length || placing || refreshing || !!refreshError"
             @click="placeOrder"
           >
             {{ placing ? t('restocking.placing') : t('restocking.placeOrder') }}
@@ -102,12 +102,15 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { api } from '../api'
 import { useI18n } from '../composables/useI18n'
+import { useFilters } from '../composables/useFilters'
 import { formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Restocking',
   setup() {
     const { t, currentCurrency, currentLocale, translateProductName, translateWarehouse } = useI18n()
+    // Restocking honors the warehouse and category filters, like the Inventory page.
+    const { selectedLocation, selectedCategory, getCurrentFilters } = useFilters()
 
     const loading = ref(true)
     const refreshing = ref(false)
@@ -124,7 +127,7 @@ export default {
     const sliderStep = 500
     const sliderMax = computed(() => Math.ceil(maxUsefulBudget.value / sliderStep) * sliderStep)
 
-    const money = (usd, decimals = 0) => formatCurrencyWithDecimals(usd || 0, currentCurrency.value, decimals)
+    const money = (usd, decimals = 2) => formatCurrencyWithDecimals(usd || 0, currentCurrency.value, decimals)
 
     // A line is partial when the budget ran out before its full refill quantity (computed by the server).
     const isPartial = (item) => item.recommended_quantity < item.full_quantity
@@ -135,23 +138,28 @@ export default {
       const seq = ++requestSeq
       refreshing.value = true
       try {
-        const data = await api.getRestockRecommendations(budget.value)
+        const data = await api.getRestockRecommendations(budget.value, getCurrentFilters())
         if (seq === requestSeq) {
           recommendation.value = data
           maxUsefulBudget.value = data.max_useful_budget
           refreshError.value = ''
+          // A narrower filter can shrink the slider below the current budget; pull the budget back in.
+          if (budget.value > sliderMax.value) budget.value = sliderMax.value
         }
       } catch (err) {
-        if (seq === requestSeq) refreshError.value = 'Failed to load recommendations: ' + err.message
+        if (seq === requestSeq) refreshError.value = t('restocking.loadFailed', { message: err.message })
       } finally {
         if (seq === requestSeq) refreshing.value = false
       }
     }
 
     let debounce = null
-    watch(budget, () => {
+    watch([budget, selectedLocation, selectedCategory], () => {
       message.value = ''
-      // Lock Place Order at once: until the debounced refresh lands, the table is for the old budget.
+      // Lock Place Order at once: until the debounced refresh lands, the table is for the old inputs.
+      // Bumping the sequence also discards any request already in flight, so a response for the
+      // previous budget cannot land during the debounce and re-enable Place Order (found in review, PR #1).
+      requestSeq++
       refreshing.value = true
       clearTimeout(debounce)
       debounce = setTimeout(loadRecommendations, 200)
@@ -183,12 +191,12 @@ export default {
     onMounted(async () => {
       try {
         // A zero-budget call returns the cost of a full refill, which sizes the slider.
-        const full = await api.getRestockRecommendations(0)
+        const full = await api.getRestockRecommendations(0, getCurrentFilters())
         maxUsefulBudget.value = full.max_useful_budget
         budget.value = Math.round(sliderMax.value / 2 / sliderStep) * sliderStep
         await loadRecommendations()
       } catch (err) {
-        error.value = 'Failed to load recommendations: ' + err.message
+        error.value = t('restocking.loadFailed', { message: err.message })
       } finally {
         loading.value = false
       }

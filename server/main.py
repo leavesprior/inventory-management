@@ -254,6 +254,7 @@ def get_quarterly_reports(
     month: Optional[str] = None
 ):
     """Quarterly performance (orders, revenue, average order value, fulfillment rate), honoring the global filters."""
+    status_filtered = bool(status) and status != 'all'
     quarters = {}
     for order in _filtered_report_orders(warehouse, category, status, month):
         quarter = _quarter_of(order.get('order_date', ''))
@@ -269,7 +270,8 @@ def get_quarterly_reports(
     for q in quarters.values():
         q['total_revenue'] = round(q['total_revenue'], 2)
         q['avg_order_value'] = round(q['total_revenue'] / q['total_orders'], 2)
-        q['fulfillment_rate'] = round(q['delivered_orders'] / q['total_orders'] * 100, 1)
+        # With a status filter, every order shares that status, so the rate would be a tautology (0% or 100%).
+        q['fulfillment_rate'] = None if status_filtered else round(q['delivered_orders'] / q['total_orders'] * 100, 1)
         result.append(q)
     # 'Q1-2025' does not sort by time across years, so sort on (year, quarter number).
     result.sort(key=lambda q: (int(q['quarter'][3:]), int(q['quarter'][1])))
@@ -295,6 +297,17 @@ def get_monthly_trends(
         m['revenue'] += order.get('total_value', 0)
         if order.get('status') == 'Delivered':
             m['delivered_count'] += 1
+    # A filter can leave months with no orders. Fill those gaps with zero rows so month-over-month
+    # compares calendar neighbours (June vs May), not just adjacent rows (June vs April).
+    if months:
+        first, last = min(months), max(months)
+        year, mon = int(first[:4]), int(first[5:7])
+        while f"{year:04d}-{mon:02d}" < last:
+            mon += 1
+            if mon > 12:
+                year, mon = year + 1, 1
+            key = f"{year:04d}-{mon:02d}"
+            months.setdefault(key, {'month': key, 'order_count': 0, 'revenue': 0.0, 'delivered_count': 0})
     result = sorted(months.values(), key=lambda m: m['month'])
     for m in result:
         m['revenue'] = round(m['revenue'], 2)  # summing floats leaves noise like 1234.5000000001
@@ -376,7 +389,7 @@ def _on_order_quantities() -> dict:
     return on_order
 
 
-def _restock_candidates() -> List[dict]:
+def _restock_candidates(warehouse: Optional[str] = None, category: Optional[str] = None) -> List[dict]:
     """Inventory lines below their reorder point, with the quantity and cost to refill them, most urgent first.
 
     Units already on order count toward the refill, so a placed order is not recommended again.
@@ -384,7 +397,7 @@ def _restock_candidates() -> List[dict]:
     trend_by_sku = {f["item_sku"]: f["trend"] for f in demand_forecasts}
     on_order = _on_order_quantities()
     candidates = []
-    for item in inventory_items:
+    for item in apply_filters(inventory_items, warehouse, category):
         if item["quantity_on_hand"] >= item["reorder_point"]:
             continue
         quantity = (RESTOCK_TARGET_MULTIPLIER * item["reorder_point"] - item["quantity_on_hand"]
@@ -403,9 +416,16 @@ def _restock_candidates() -> List[dict]:
 
 
 @app.get("/api/restocking/recommendations", response_model=RestockRecommendationResponse)
-def get_restock_recommendations(budget: float = Query(..., ge=0, le=MAX_RESTOCK_BUDGET)):
-    """Greedy fill of the budget by priority. A line that does not fit whole gets the units the rest of the budget buys."""
-    candidates = _restock_candidates()
+def get_restock_recommendations(
+    budget: float = Query(..., ge=0, le=MAX_RESTOCK_BUDGET),
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+):
+    """Greedy fill of the budget by priority. A line that does not fit whole gets the units the rest of the budget buys.
+
+    Honors the global warehouse and category filters, like the Inventory page.
+    """
+    candidates = _restock_candidates(warehouse, category)
     remaining = budget
     picks = []
     for c in candidates:
@@ -434,6 +454,14 @@ def create_restock_order(request: CreateRestockOrderRequest):
 
     Every line must be a current restock candidate, at most its remaining refill quantity, and listed once.
     """
+    # Validation and the append run under one lock: otherwise two concurrent orders can both read the
+    # same remaining quantity and together order more than the refill (found in review, PR #1).
+    with _restock_order_lock:
+        return _validate_and_place_restock_order(request)
+
+
+def _validate_and_place_restock_order(request: CreateRestockOrderRequest) -> dict:
+    """Caller must hold _restock_order_lock."""
     index = {(i["sku"], i["warehouse"]): i for i in inventory_items}
     allowed = {(c["sku"], c["warehouse"]): c["full_quantity"] for c in _restock_candidates()}
     seen = set()
@@ -457,16 +485,14 @@ def create_restock_order(request: CreateRestockOrderRequest):
     if total > request.budget:
         raise HTTPException(status_code=400, detail=f"Order total {total} exceeds budget {request.budget}")
     now = datetime.now()
-    with _restock_order_lock:
-        number = next(_restock_order_counter)
+    number = next(_restock_order_counter)
     order = {
         "id": f"RST-{number}", "order_number": f"RST-{now:%Y}-{number:04d}", "status": "Submitted",
         "created_date": now.isoformat(timespec="seconds"),
         "expected_delivery": (now + timedelta(days=RESTOCK_LEAD_TIME_DAYS)).isoformat(timespec="seconds"),
         "lead_time_days": RESTOCK_LEAD_TIME_DAYS, "budget": request.budget, "total_cost": total, "items": lines,
     }
-    with _restock_order_lock:
-        submitted_restock_orders.append(order)
+    submitted_restock_orders.append(order)
     return order
 
 
