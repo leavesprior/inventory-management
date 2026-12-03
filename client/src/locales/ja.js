@@ -6,6 +6,9 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '在庫補充',
+    reports: 'レポート',
+    backlog: 'バックログ',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -112,6 +115,10 @@ export default {
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
     quantity: '数量',
+    submittedOrders: '送信済みの補充発注',
+    noSubmittedOrders: '送信済みの補充発注はまだありません。',
+    leadTime: 'リードタイム',
+    leadTimeDays: '{days}日',
     table: {
       orderNumber: '注文番号',
       orderId: '注文ID',
@@ -188,6 +195,89 @@ export default {
     }
   },
 
+
+  // バックログ
+  backlog: {
+    title: 'バックログ管理',
+    description: '在庫不足を追跡して解消します',
+    highPriority: '優先度 高',
+    mediumPriority: '優先度 中',
+    lowPriority: '優先度 低',
+    totalItems: 'バックログ総数',
+    items: 'バックログ項目',
+    empty: 'バックログはありません。すべての注文に対応できます。',
+    loadFailed: 'バックログの読み込みに失敗しました',
+    unitsShort: '{count} 個不足',
+    days: '{count}日',
+    table: {
+      orderId: '注文ID',
+      sku: 'SKU',
+      itemName: '品目名',
+      quantityNeeded: '必要数',
+      quantityAvailable: '在庫数',
+      shortage: '不足',
+      daysDelayed: '遅延日数',
+      priority: '優先度'
+    }
+  },
+
+  // レポート
+  reports: {
+    title: '業績レポート',
+    description: '四半期の業績指標と月次の傾向を表示します',
+    quarterlyPerformance: '四半期業績',
+    monthlyRevenueTrend: '月次売上推移',
+    monthOverMonth: '前月比分析',
+    noData: '現在のフィルターに一致する注文はありません。',
+    table: {
+      quarter: '四半期',
+      totalOrders: '注文総数',
+      totalRevenue: '総売上',
+      avgOrderValue: '平均注文額',
+      fulfillmentRate: '履行率',
+      month: '月',
+      orders: '注文数',
+      revenue: '売上',
+      change: '増減',
+      growthRate: '成長率'
+    },
+    summary: {
+      totalRevenue: '総売上',
+      avgMonthlyRevenue: '月平均売上',
+      totalOrders: '注文総数',
+      bestQuarter: '最高業績の四半期'
+    },
+    notApplicable: '該当なし'
+  },
+
+  // 補充
+  restocking: {
+    title: '在庫補充',
+    description: '発注点を下回る品目の補充を予算内で提案します',
+    budget: '予算',
+    budgetHint: '{max} で発注点を下回るすべての品目を発注点の2倍まで補充できます',
+    recommended: '推奨補充',
+    noneFit: 'この予算では補充できる品目がありません。予算を増やしてください。',
+    noneNeeded: '補充が必要な品目はありません（発注点以上、または発注済みです）。',
+    totalCost: '発注合計',
+    remaining: '残り予算',
+    lines: '品目数',
+    placeOrder: '発注する',
+    placing: '発注中...',
+    placed: '発注 {number} を送信しました。納品予定日 {date}。',
+    placeFailed: '発注に失敗しました: {message}',
+    partial: '一部',
+    table: {
+      item: '品目',
+      warehouse: '倉庫',
+      onHand: '在庫数',
+      reorderPoint: '発注点',
+      quantity: '発注数',
+      unitCost: '単価',
+      lineCost: '小計',
+      trend: '需要傾向'
+    }
+  },
   // Filters
   filters: {
     timePeriod: '期間',
@@ -204,6 +294,7 @@ export default {
     shipped: '出荷済み',
     processing: '処理中',
     backordered: 'バックオーダー',
+    submitted: '送信済み',
     inStock: '在庫あり',
     lowStock: '在庫僅少',
     adequate: '適量'
